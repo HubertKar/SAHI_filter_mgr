@@ -271,7 +271,7 @@ def analyze_coverage_and_truncation(
     print()
 
     print("--- 3. Podsumowanie kafelków niepustych wg zachowania obiektów wewnątrz ---")
-    print(f"  A) Zawiera pełny/zachowany obiekt (>=50% obiektu):  "
+    print(f"  A) Zawiera >=50% obiektu:  "
           f"{tiles_with_intact_obj:>6} ({tiles_with_intact_obj / non_empty_slices * 100:.2f}% niepustych)")
     print(f"  B) Tylko istotne fragmenty (10%–50% obiektu):       "
           f"{tiles_only_medium_frag:>6} ({tiles_only_medium_frag / non_empty_slices * 100:.2f}% niepustych)")
