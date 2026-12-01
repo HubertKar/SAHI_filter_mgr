@@ -46,13 +46,16 @@ Ze względu na zależności bibliotek wykorzystywanych przez oficjalny ewaluator
 | `ultralytics` | 8.4.142 | Framework rodziny modeli YOLO |
 | `sahi` | 0.12.6 | Kafelkowanie obrazu dla małych obiektów (wersja bazowa dla modyfikacji) |
 | `opencv-python` | 5.0.0.93 | Przetwarzanie obrazu i wizja komputerowa |
+| `Pillow` | — | Wczytywanie i podstawowe operacje na plikach graficznych |
 | `numpy` | 2.5.2 | Obliczenia numeryczne i macierzowe |
 | `scipy` | 1.18.1 | Zaawansowane obliczenia naukowe |
 | `scikit-image` | 0.26.0 | Przetwarzanie i analiza obrazów |
 | `shapely` | 2.1.2 | Przetwarzanie obiektów geometrycznych (indeksowanie przestrzenne `STRtree`) |
 | `pycocotools` | 2.0.11 | Obsługa formatu i metryk COCO |
 | `pandas` | 3.0.5 | Analiza danych tabelarycznych |
+| `odfpy` | — | Obsługa zapisu i odczytu arkuszy w formacie OpenDocument (`.ods`) |
 | `PyYAML` | 6.0.3 | Obsługa konfiguracji w formacie YAML |
+| `tqdm` | — | Wyświetlanie pasków postępu podczas przetwarzania zbiorów danych |
 
 ### 2. Środowisko ewaluatora SODA-A (`evaluate_sodaa.py`)
 
