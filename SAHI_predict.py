@@ -12,7 +12,6 @@ from tqdm import tqdm
 import pandas as pd
 
 
-# Wybranie lokalnej wersji SAHI
 project_root = Path(__file__).resolve().parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
@@ -25,7 +24,6 @@ import common_uttils
 
 print(f"[INFO] Załadowano moduł SAHI ze ścieżki: {sahi.__file__}")
 
-# --- KONFIGURACJA ---
 DATASET = "VisDrone"
 
 VISDRONE_MODEL = "models/yolo26s_VisDrone_sliced_640/best.pt"
@@ -40,12 +38,9 @@ if DATASET == "SODA-A":
 else:
     MODEL_PATH = VISDRONE_MODEL
 
-# DATASET_DIR = f"datasets/{DATASET}/images/val"
-# OUTPUT_DIR_JSON = f"runs/sahi/filtr_tests/{DATASET}"
 DATASET_DIR = f"datasets/{DATASET}/images/test"
-OUTPUT_DIR_JSON = f"runs/sahi/final_test/{DATASET}"
+OUTPUT_DIR_JSON = f"/home/karolak/MGR/Modified_SAHI/runs/sahi/filtr_tests_final/{DATASET}"
 
-# Ścieżka do pliku .ods
 ODS_FILE_PATH = "sahi_evaluation_results_final.ods"
 
 if DATASET == "SODA-A":
@@ -60,16 +55,12 @@ OVERLAP_HEIGHT_RATIO = 0.2
 OVERLAP_WIDTH_RATIO = 0.2
 SAVE_PRED = True
 
-WARMUP_IMAGES = 5  # Liczba  obraz dla rozgrzewki
+WARMUP_IMAGES = 5
 
 device = "cuda:1" if torch.cuda.is_available() else "cpu"
 
 
-# --- FUNKCJA ZAPISUJĄCA DO ARKUSZA .ODS ---
 def append_benchmark_to_ods(ods_path: str, row_dict: dict) -> None:
-    """Zapisuje lub dopisuje wiersz z wynikami benchmarku oraz parametrami do pliku .ods,
-    automatycznie wyznaczając kolejne numeryczne ID (1, 2, 3...) i zachowując wszystkie zakładki.
-    """
     ods_file = Path(ods_path)
     next_id = 1
     existing_df = None
@@ -100,7 +91,6 @@ def append_benchmark_to_ods(ods_path: str, row_dict: dict) -> None:
 
     row_dict["ID"] = next_id
 
-    # Definicja kolejności kolumn
     ordered_cols = [
         "ID",
         "Data i Czas",
@@ -128,12 +118,13 @@ def append_benchmark_to_ods(ods_path: str, row_dict: dict) -> None:
         "Średni Czas Postprocess (ms)",
         "Średnia Liczba Kafelków/Obraz",
         "Średnia Liczba Przetworzonych/Obraz",
-        "Procent Odrzuconych Kafelków (%)"
+        "Procent Odrzuconych Kafelków (%)",
+        "local_variance_threshold",
+        "local_block_size"
     ]
 
     new_df = pd.DataFrame([row_dict])
-    
-    # Zachowanie spójnej kolejności istniejących kolumn oraz dodanie ewentualnych brakujących
+
     cols_to_use = [c for c in ordered_cols if c in new_df.columns]
     extra_cols = [c for c in new_df.columns if c not in ordered_cols]
     new_df = new_df[cols_to_use + extra_cols]
@@ -143,7 +134,6 @@ def append_benchmark_to_ods(ods_path: str, row_dict: dict) -> None:
     else:
         updated_df = new_df
 
-    # Aktualizacja właściwej zakładki w słowniku wszystkich arkuszy
     existing_sheets[DATASET] = updated_df
 
     ods_file.parent.mkdir(parents=True, exist_ok=True)
@@ -155,7 +145,6 @@ def append_benchmark_to_ods(ods_path: str, row_dict: dict) -> None:
 
 
 def generate_json_filename(case: dict) -> str:
-    """Generuje unikalną nazwę pliku JSON na podstawie parametrów z danego przypadku."""
     filtr = case.get("filtr_type", "none")
     if filtr == "canny":
         name = f"results_canny_th1_{case['canny_th1']}_th2_{case['canny_th2']}_ap_{case['apertureSize']}_eth_{case['edges_threshold']}.json"
@@ -167,13 +156,16 @@ def generate_json_filename(case: dict) -> str:
         name = f"results_entropy_th_{case['entropy_threshold']}.json"
     elif filtr == "variance":
         name = f"results_variance_th_{case['variance_threshold']}.json"
+    elif filtr == "local_variance":
+        name = f"results_local_variance_block_{case['local_block_size']}_th_{case['local_variance_threshold']}.json"
+    elif filtr == "var_or_sobel":
+        name = f"results_var_or_sobel_vth_{case['variance_threshold']}_sth_{case['sobel_threshold']}_ks_{case.get('ksize', 3)}_eth_{case['edges_threshold']}.json"
     else:
         name = "results_none.json"
     return os.path.join(OUTPUT_DIR_JSON, name)
 
 
 def run_SAHI(output_json_path: str, case_params: dict):
-    # --- INICJALIZACJA MODELU I DANYCH ---
     print(f"\nŁadowanie modelu SAHI dla pliku docelowego: {output_json_path}...")
     detection_model = AutoDetectionModel.from_pretrained(
         model_type="ultralytics",
@@ -195,18 +187,16 @@ def run_SAHI(output_json_path: str, case_params: dict):
 
     print(f"Znaleziono {total_images} obrazów do przetworzenia.")
 
-    # Tablice do zbierania pomiarów czasowych i statystyk
-    execution_times_pipeline = []  # time.perf_counter()
-    execution_times_slice = []     # SAHI internal: slice
-    execution_times_pred = []      # SAHI internal: prediction (GPU)
-    execution_times_post = []      # SAHI internal: postprocess
+    execution_times_pipeline = []
+    execution_times_slice = []
+    execution_times_pred = []
+    execution_times_post = []
 
     processed_slices_per_image = []
     total_slices_per_image = []
 
     coco_predictions = []
 
-    # --- WARMUP GPU ---
     print("GPU warmup...")
 
     warmup_image = Image.open(image_paths[0])
@@ -228,7 +218,6 @@ def run_SAHI(output_json_path: str, case_params: dict):
     if torch.cuda.is_available():
         torch.cuda.synchronize()
 
-    # Resetowanie liczników po rozgrzewce
     common_uttils.all_slices = 0
     common_uttils.processed_slices = 0
     common_uttils.avg_filtr_time_per_slice = 0
@@ -236,7 +225,6 @@ def run_SAHI(output_json_path: str, case_params: dict):
 
     print("GPU gotowe. Rozpoczynanie właściwego benchmarku dla wszystkich zdjęć...")
 
-    # --- PĘTLA BENCHMARKUJĄCA ---
     for idx, img_path in enumerate(tqdm(image_paths, desc="Przetwarzanie")):
 
         slices_before_all = common_uttils.all_slices
@@ -244,7 +232,6 @@ def run_SAHI(output_json_path: str, case_params: dict):
 
         image = Image.open(img_path)
 
-        # 2. Przygotowanie parametrów SAHI
         sahi_kwargs = dict(
             image=image,
             detection_model=detection_model,
@@ -263,31 +250,25 @@ def run_SAHI(output_json_path: str, case_params: dict):
 
         result = get_sliced_prediction(**sahi_kwargs)
 
-        # KONIEC POMIARU CAŁKOWITEGO CZASU POTOKU
-
         if torch.cuda.is_available():
             torch.cuda.synchronize()
 
         end_time = time.perf_counter()
 
-        # Całkowity czas potoku
         pipeline_time_ms = (end_time - start_time) * 1000.0
         execution_times_pipeline.append(pipeline_time_ms)
 
-        # Pobranie szczegółowych czasów z profilera wewnętrznego SAHI (s na ms)
         durations = result.durations_in_seconds
         execution_times_slice.append(durations.get("slice", 0.0) * 1000.0)
         execution_times_pred.append(durations.get("prediction", 0.0) * 1000.0)
         execution_times_post.append(durations.get("postprocess", 0.0) * 1000.0)
 
-        # Zliczanie kafelków wygenerowanych i przetworzonych dla pojedynczego zdjęcia
         img_processed_slices = common_uttils.processed_slices - slices_before_processed
         img_total_slices = common_uttils.all_slices - slices_before_all
 
         processed_slices_per_image.append(img_processed_slices)
         total_slices_per_image.append(img_total_slices)
 
-        # ZAPIS PREDYKCJI DO FORMATU COCO
         file_name = os.path.basename(img_path)
         image_id = os.path.splitext(file_name)[0]
 
@@ -318,7 +299,6 @@ def run_SAHI(output_json_path: str, case_params: dict):
                 }
             coco_predictions.append(pred_item)
 
-    # --- ZAPIS DO PLIKU JSON ---
     if SAVE_PRED:
         os.makedirs(os.path.dirname(output_json_path), exist_ok=True)
         with open(output_json_path, "w", encoding="utf-8") as f:
@@ -326,7 +306,6 @@ def run_SAHI(output_json_path: str, case_params: dict):
 
         print(f"\n[Sukces] Zapisano {len(coco_predictions)} predykcji do pliku: {output_json_path}")
 
-    # --- PODSUMOWANIE CZASÓW I KAFELKÓW ---
     mean_pipeline_ms = np.mean(execution_times_pipeline)
     std_pipeline_ms = np.std(execution_times_pipeline)
     median_pipeline_ms = np.median(execution_times_pipeline)
@@ -364,7 +343,6 @@ def run_SAHI(output_json_path: str, case_params: dict):
     print(f"  • Procent odrzuconych kafelków: {filtered_ratio:.2f}%")
     print("=" * 65)
 
-    # --- ZAPIS WYNIKÓW DO ARKUSZA .ODS ---
     now = datetime.datetime.now()
 
     ods_row = {
@@ -399,6 +377,8 @@ def run_SAHI(output_json_path: str, case_params: dict):
         "Całkowita liczba Kafelków": common_uttils.all_slices,
         "Liczba Przetworzonych Kafelków": common_uttils.processed_slices,
         "Procent Odrzuconych Kafelków (%)": round(float(filtered_ratio), 2),
+        "local_block_size": case_params.get("local_block_size", None),
+        "local_variance_threshold": case_params.get("local_variance_threshold", None),
     }
 
     append_benchmark_to_ods(ODS_FILE_PATH, ods_row)
@@ -412,7 +392,6 @@ if __name__ == "__main__":
         print(", ".join(f"{key}: {value}" for key, value in case.items()))
         print("=" * 80)
 
-        # Ustawienie parametrów w module common_uttils dla aktualnego przypadku
         common_uttils.filtr_type = case["filtr_type"]
 
         if case["filtr_type"] == "canny":
@@ -433,12 +412,20 @@ if __name__ == "__main__":
 
         elif case["filtr_type"] == "entropy":
             common_uttils.entropy_threshold = case["entropy_threshold"]
-            
+
         elif case["filtr_type"] == "variance":
             common_uttils.variance_threshold = case["variance_threshold"]
 
-        # Generowanie dynamicznej nazwy JSON
+        elif case["filtr_type"] == "local_variance":
+            common_uttils.local_block_size = case["local_block_size"]
+            common_uttils.local_variance_threshold = case["local_variance_threshold"]
+
+        elif case["filtr_type"] == "var_or_sobel":
+            common_uttils.variance_threshold = case["variance_threshold"]
+            common_uttils.ksize = case.get("ksize", 3)
+            common_uttils.sobel_threshold = case["sobel_threshold"]
+            common_uttils.edges_threshold = case["edges_threshold"]
+
         json_path = generate_json_filename(case)
 
-        # Wywołanie funkcji benchmarkującej dla danego przypadku
         run_SAHI(output_json_path=json_path, case_params=case)

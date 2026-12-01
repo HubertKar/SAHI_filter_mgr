@@ -17,13 +17,17 @@ if str(project_root) not in sys.path:
 from viseval.eval_det import eval_det
 
 # --- KONFIGURACJA METADANYCH I ŚCIEŻEK ---
+
+SUBSET = "test"
+
 VISDRONE_DATASET_DIR = "datasets/VisDrone"
-GT_JSON = "datasets/VisDrone/coco_annotations/test.json"
+GT_JSON = f"datasets/VisDrone/coco_annotations/{SUBSET}.json"
+
 
 # Ścieżka do adnotacji tekstowych GT oraz listy obrazów dla ewaluatora VisDrone
-GT_TXT_DIR = osp.join(VISDRONE_DATASET_DIR, "original_annotations/original_annotations_test")
-IMG_DIR = osp.join(VISDRONE_DATASET_DIR, "images/test")
-DATA_LIST_PATH = osp.join(VISDRONE_DATASET_DIR, "test_list.txt")
+GT_TXT_DIR = osp.join(VISDRONE_DATASET_DIR, f"original_annotations/original_annotations_{SUBSET}")
+IMG_DIR = osp.join(VISDRONE_DATASET_DIR, f"images/{SUBSET}")
+DATA_LIST_PATH = osp.join(VISDRONE_DATASET_DIR, f"{SUBSET}_list.txt")
 
 # Ścieżka do docelowego pliku .ods z wynikami
 ODS_FILE_PATH = "sahi_evaluation_results_final.ods"
@@ -32,7 +36,7 @@ SHEET_NAME = "VisDrone"
 # Flagi sterujące skryptem
 # TARGET_IDS = [77]        # np. [1, 2, 3] - ewaluacja tylko dla wybranych ID. Jeśli None, ewaluuje wszystkie.
 
-TARGET_IDS = range(1, 3)
+TARGET_IDS = range(3, 8)
 SAVE_TO_FILE = True      # True: zapisuje metryki w pliku .ods. False: tylko wyświetla w konsoli.
 ALLIGN_NAMES = True
 ALLIGN_CATEGORIES = 1    # SAHI/YOLO (0-9) -> VisDrone (1-10) => +1

@@ -435,6 +435,65 @@ def slice_image(
             if variance < common_uttils.variance_threshold:
                 proccess_slice = False
         
+        # --- FILTR LOKALNEJ WARIANCJI ---
+        elif common_uttils.filtr_type == "local_variance":
+            small_gray = cv2.resize(gray, (0, 0), fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA) # Resize wycinek
+            bs = getattr(common_uttils, "local_block_size", 32) // 2
+
+            h, w = small_gray.shape
+            h_crop = (h // bs) * bs
+            w_crop = (w // bs) * bs
+
+            if h_crop > 0 and w_crop > 0:
+                s, s_sq = cv2.integral2(small_gray[:h_crop, :w_crop])
+
+                sum_x = (
+                    s[bs::bs, bs::bs]
+                    - s[:-bs:bs, bs::bs]
+                    - s[bs::bs, :-bs:bs]
+                    + s[:-bs:bs, :-bs:bs]
+                )
+                sum_x2 = (
+                    s_sq[bs::bs, bs::bs]
+                    - s_sq[:-bs:bs, bs::bs]
+                    - s_sq[bs::bs, :-bs:bs]
+                    + s_sq[:-bs:bs, :-bs:bs]
+                )
+
+                n = float(bs * bs)
+                max_local_var = float((sum_x2 / n - (sum_x / n) ** 2).max())
+            else:
+                _, stddev = cv2.meanStdDev(small_gray)
+                max_local_var = float(stddev[0][0]) ** 2
+
+            if max_local_var < common_uttils.local_variance_threshold:
+                proccess_slice = False
+        
+        elif common_uttils.filtr_type == "var_or_sobel":
+            # Etap 1: Szybka globalna wariancja (~0.021 ms)
+            _, stddev = cv2.meanStdDev(gray)
+            global_var = float(stddev[0][0]) ** 2
+
+            var_thr = getattr(common_uttils, "variance_threshold", 250.0)
+
+            # Uruchamiamy Sobela TYLKO dla kafelków, które nie przeszły progu wariancji
+            if global_var < var_thr:
+                ksize = getattr(common_uttils, "sobel_ksize", 3)
+                bin_thr = getattr(common_uttils, "sobel_bin_threshold", 150.0)
+                edge_thr = getattr(common_uttils, "sobel_edge_threshold", 10000.0)
+
+                grad_x = cv2.Sobel(gray, cv2.CV_64F, 1, 0, ksize=ksize)
+                grad_y = cv2.Sobel(gray, cv2.CV_64F, 0, 1, ksize=ksize)
+                abs_grad_x = cv2.convertScaleAbs(grad_x)
+                abs_grad_y = cv2.convertScaleAbs(grad_y)
+                grad = cv2.addWeighted(abs_grad_x, 0.5, abs_grad_y, 0.5, 0)
+
+                _, thresh = cv2.threshold(grad, bin_thr, 255, cv2.THRESH_BINARY)
+                edge_pixels = cv2.countNonZero(thresh)
+
+                # Kafelek odrzucamy tylko wtedy, gdy NIE spełnia ani progu wariancji, ani Sobela
+                if edge_pixels < edge_thr:
+                    proccess_slice = False  
 
         filtr_end_time = time.perf_counter()
         filtr_times.append(filtr_end_time - filtr_start_time)
