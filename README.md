@@ -1,26 +1,27 @@
-Struktura plików
-
-dataset - folder ze zbiorami danych VisDrone oraz SODA-A, ze względu na rozmiar plików foldery w repozytorium są puste  
-models - folder z 6 detektorami yolo26s wykorzystywanymi w pracy, w każdym folderze znajduje się plik best.pt z wagami oraz pliki pokazujące przebieg treningu
-runs - folder w którym zapisywane były wszystkie pliki z predykacjami YOLO oraz SAHI
-scripts - folder ze skryptami pomonicznymi:
-        - YOLO - skrypty związane z samym detektorem yolo
-                - train_yolo.py - plik ustawiający oraz uruchamiający trening modelu YOLO
-                - yolo_predict.py - skrypt wykonujący predykcje z użyciem detektora YOLO
-                - run_with_time.py - skrypt uruchamiający predykcje z użyciem detektora YOLO wraz z pomiarem czasu
-        - Convert - skrypty wykorzystane do konwersji etykiet oraz podziału zdjęć na wycinki do uczenia dedykowanego dla SAHI detektora
-        - analyze 
-                - analyze_resolution.py - skrypt wykorzystany do analizy rozdzielczości zdjęć i wyznaczenia wartość imgsize
-                - analyze_object_count.py - skrypt analizujące liczbę wykrytych obiektów (TP, FP i FN)
-                - analyze_tile_coverage.py - skrypt analizujący rozkład zawartości kafelków ile pustych i nie pustych kafelków, ile kafelków zawiera min. 50% obiketu, ile 10-50%, ile skrawki  < 10%
-                - analyze_empty_slices.py - skrypt analizujący puste kafelki 
-                - analyze_tiles.py - skrypt analizujący ile kafelków odrzuca dany filtr, ile błędnie odrzucono, a ile błędnie pozostawiono
-        - others - inne pliki obecnie jest tam tylko skrypt uruchamiający algorytm GOIS
-sahi - folder z plikami biblioteki sahi, modyfikowany był wyłącznie plik slicing.py do którego dodano implementacje filtrowania
-SODA-mmrotate - folder z plikami oficjalnego ewaluatora SODA-A, plik wykonujący ewaluacje dla zbioru SODA-A znajduje się w: mmrotate/datasets/sodaa_eval/evaluate_sodaa.py
-viseval - pliki repozytorium visdrone-det-toolkit-python będącego pythonowym portem oficjalnego ewaluatora VisDrone
-common_uttils.py - plik w którym definiowane są parametry filtrowania oraz konfiguracje uruchamiane przez SAHI_predict.py
-evaluate.py - skrypt obliczający metryki dla zbioru VisDrone, wykorzystuje port oficjalnego ewaluatora z viseval oraz coco_eval do oblieczenia dodatkowych metryk
-SAHI_predict.py - plik uruchamiający algorytm SAHI dla konfiguracji zdefiniowanych w common_uttils oraz zapisuje wyniki predykcji do arkusza sahi_evaluation_results.ods
-sahi_evaluation_results.ods - arkusz z wynikami predykcji SAHI oraz ewaluacji
-sahi_evaluation_results_analysis.ods - arkusz z analizą wyników
+## Struktura repozytorium
+```text
+SAHI_filter_mgr/
+├── dataset/                              # Zbiory danych VisDrone oraz SODA-A (puste katalogi ze względu na rozmiar plików)
+├── models/                               # Wytrenowane modele YOLO26s (6 wariantów; w każdym wagi best.pt oraz wykresy treningu)
+├── runs/                                 # Zapisane wyniki predykcji modeli YOLO oraz algorytmu SAHI
+├── sahi/                                 # Zmodyfikowana biblioteka SAHI (filtrowanie kafelków zaimplementowano w slicing.py)
+├── SODA-mmrotate/                        # Oficjalny ewaluator SODA-A (skrypt: mmrotate/datasets/sodaa_eval/evaluate_sodaa.py)
+├── viseval/                              # Pythonowy port oficjalnego ewaluatora VisDrone (visdrone-det-toolkit-python)
+├── scripts/                              # Skrypty pomocnicze
+│   ├── YOLO/                             # Skrypty związane bezpośrednio z detektorem YOLO26s
+│   │   ├── train_yolo.py                 # Konfiguracja i uruchamianie treningu modelu YOLO
+│   │   ├── yolo_predict.py               # Wykonywanie predykcji z użyciem samodzielnego detektora YOLO
+│   │   └── run_with_time.py              # Predykcje detektorem YOLO wraz z pomiarem czasu inferencji
+│   ├── Convert/                          # Skrypty do konwersji etykiet oraz podziału zdjęć na wycinki do treningu
+│   ├── analyze/                          # Skrypty analityczne i statystyczne
+│   │   ├── analyze_resolution.py         # Analiza rozdzielczości obrazów i wyznaczenie parametru imgsz
+│   │   ├── analyze_object_count.py       # Zliczanie obiektów (TP, FP, FN) dla zadanych progów conf i IoU
+│   │   ├── analyze_tile_coverage.py      # Rozkład zawartości kafelków (puste, niepuste, pokrycie obiektów: <10%, 10–50%, >=50%)
+│   │   ├── analyze_empty_slices.py       # Analiza pustych kafelków w zbiorach danych
+│   │   └── analyze_tiles.py              # Ocena skuteczności filtrów (liczba kafelków odrzuconych, fałszywie odrzuconych i pozostawionych)
+│   └── others/                           # Pozostałe skrypty eksperymentalne (m.in. implementacja algorytmu GOIS)
+├── common_uttils.py                      # Definicje parametrów filtrowania oraz konfiguracji uruchamianych przez SAHI_predict.py
+├── evaluate.py                           # Obliczanie metryk dla zbioru VisDrone (port viseval oraz dodatkowe metryki coco_eval)
+├── SAHI_predict.py                       # Główny skrypt uruchamiający SAHI dla konfiguracji z common_uttils.py i zapisujący wyniki
+├── sahi_evaluation_results.ods           # Arkusz z surowymi wynikami predykcji SAHI oraz ewaluacji
+└── sahi_evaluation_results_analysis.ods  # Arkusz ze zbiorczą analizą wyników i wykresami
