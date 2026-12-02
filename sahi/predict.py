@@ -395,7 +395,7 @@ def get_sliced_prediction(
             if progress_callback is not None:
                 progress_callback(slices_processed, num_slices)
 
-        if num_slices > 1 and perform_standard_pred:
+        if slice_image_result.total_slices_before_filter > 1 and perform_standard_pred:
             prediction_result = get_prediction(
                 image=image,
                 detection_model=detection_model,

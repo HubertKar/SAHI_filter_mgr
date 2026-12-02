@@ -187,6 +187,7 @@ class SliceImageResult:
         self.image_dir = image_dir
 
         self._sliced_image_list: List[SlicedImage] = []
+        self.total_slices_before_filter: int = 0    # Liczba kafelków przed filtrowaniem
 
     def add_sliced_image(self, sliced_image: SlicedImage):
         if not isinstance(sliced_image, SlicedImage):
@@ -363,6 +364,7 @@ def slice_image(
 
     # init images and annotations lists
     sliced_image_result = SliceImageResult(original_image_size=[image_height, image_width], image_dir=output_dir)
+    sliced_image_result.total_slices_before_filter = len(slice_bboxes) # Zapisz liczbe kafelków przed filtrowaniem
 
     image_pil_arr = np.asarray(image_pil)
     # iterate over slices
@@ -474,13 +476,13 @@ def slice_image(
             _, stddev = cv2.meanStdDev(gray)
             global_var = float(stddev[0][0]) ** 2
 
-            var_thr = getattr(common_uttils, "variance_threshold", 250.0)
+            var_thr = common_uttils.variance_threshold
 
-            # Uruchamiamy Sobela TYLKO dla kafelków, które nie przeszły progu wariancji
+            # Uruchamienie Sobela tylko dla kafelków, które nie przeszły progu wariancji
             if global_var < var_thr:
-                ksize = getattr(common_uttils, "sobel_ksize", 3)
-                bin_thr = getattr(common_uttils, "sobel_bin_threshold", 150.0)
-                edge_thr = getattr(common_uttils, "sobel_edge_threshold", 10000.0)
+                ksize = common_uttils.ksize
+                bin_thr = common_uttils.sobel_threshold
+                edge_thr = common_uttils.edges_threshold
 
                 grad_x = cv2.Sobel(gray, cv2.CV_64F, 1, 0, ksize=ksize)
                 grad_y = cv2.Sobel(gray, cv2.CV_64F, 0, 1, ksize=ksize)
@@ -491,7 +493,7 @@ def slice_image(
                 _, thresh = cv2.threshold(grad, bin_thr, 255, cv2.THRESH_BINARY)
                 edge_pixels = cv2.countNonZero(thresh)
 
-                # Kafelek odrzucamy tylko wtedy, gdy NIE spełnia ani progu wariancji, ani Sobela
+                # Kafelek odrzucamy tylko wtedy, gdy nie spełnia ani progu wariancji, ani Sobela
                 if edge_pixels < edge_thr:
                     proccess_slice = False  
 

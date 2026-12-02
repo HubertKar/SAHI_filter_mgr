@@ -20,7 +20,7 @@ SHEET_NAME = "SODA-A"
 # Flagi sterujące skryptem
 # TARGET_IDS = [43, 44, 45 , 46, 47, 48, 49, 50, 51, 52, 53 ,54, 55, 56 ,57 ,58 ,59, 60, 61, 62]        # np. [1, 2, 3] - ewaluacja tylko dla wybranych ID. Jeśli None, ewaluuje wszystkie.
 SAVE_TO_FILE = True      # True: zapisuje metryki w pliku .ods. False: tylko wyświetla w konsoli.
-TARGET_IDS = range(3, 8)
+TARGET_IDS = None
 
 def clean_img_id(img_id):
     """Konwertuje identyfikator obrazu do postaci int (np. "00012" -> 12, "12" -> 12, 12 -> 12)."""
@@ -149,22 +149,22 @@ def evaluate_sodaa(pred_json_path: str, gt_json_path: str = GT_JSON_PATH) -> dic
     evaluator.accumulate()
     evaluator.summarize()
 
-    # Zamiast własnych przeliczeń, pobieramy gotowe oficjalne statystyki z SODAAeval:
+    # pobierz gotowe statystyki z SODAAeval:
     stats = evaluator.stats
 
     metrics_dict = {
-        "small (50-95)": round(float(stats[0]), 3),
-        "small (50)":    round(float(stats[1]), 3),
-        "small (75)":    round(float(stats[2]), 3),
-        "eS":            round(float(stats[3]), 3),
-        "rS":            round(float(stats[4]), 3),
-        "gS":            round(float(stats[5]), 3),
-        "normal":        round(float(stats[6]), 3),
-        "AR_small":      round(float(stats[7]), 3),
-        "AR_eS":         round(float(stats[8]), 3),
-        "AR_rS":         round(float(stats[9]), 3),
-        "AR_gS":         round(float(stats[10]), 3),
-        "AR_normal":     round(float(stats[11]), 3),
+        "small (50-95)": float(stats[0]),
+        "small (50)":    float(stats[1]),
+        "small (75)":    float(stats[2]),
+        "eS":            float(stats[3]),
+        "rS":            float(stats[4]),
+        "gS":            float(stats[5]),
+        "normal":        float(stats[6]),
+        "AR_small":      float(stats[7]),
+        "AR_eS":         float(stats[8]),
+        "AR_rS":         float(stats[9]),
+        "AR_gS":         float(stats[10]),
+        "AR_normal":     float(stats[11]),
     }
 
     print("\n" + "=" * 50)

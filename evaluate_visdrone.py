@@ -18,7 +18,7 @@ from viseval.eval_det import eval_det
 
 # --- KONFIGURACJA METADANYCH I ŚCIEŻEK ---
 
-SUBSET = "test"
+SUBSET = "val"
 
 VISDRONE_DATASET_DIR = "datasets/VisDrone"
 GT_JSON = f"datasets/VisDrone/coco_annotations/{SUBSET}.json"
@@ -36,7 +36,7 @@ SHEET_NAME = "VisDrone"
 # Flagi sterujące skryptem
 # TARGET_IDS = [77]        # np. [1, 2, 3] - ewaluacja tylko dla wybranych ID. Jeśli None, ewaluuje wszystkie.
 
-TARGET_IDS = range(3, 8)
+TARGET_IDS = None
 SAVE_TO_FILE = True      # True: zapisuje metryki w pliku .ods. False: tylko wyświetla w konsoli.
 ALLIGN_NAMES = True
 ALLIGN_CATEGORIES = 1    # SAHI/YOLO (0-9) -> VisDrone (1-10) => +1
@@ -121,13 +121,13 @@ def visdrone_official_evaluation(pred_json_path: str, allign_categories: int) ->
 
     # Dzielenie przez 100.0, ponieważ viseval zwraca wartości procentowe (0-100)
     visdrone_metrics = {
-        "mAP50-95 (all)": round(float(ap_all / 100.0), 3),
-        "mAP50 (all)": round(float(ap_50 / 100.0), 3),
-        "mAP75 (all)": round(float(ap_75 / 100.0), 3),
-        "AR (maxD=1)": round(float(ar_1 / 100.0), 3),
-        "AR (maxD=10)": round(float(ar_10 / 100.0), 3),
-        "AR (maxD=100)": round(float(ar_100 / 100.0), 3),
-        "AR (maxD=500)": round(float(ar_500 / 100.0), 3),
+        "mAP50-95 (all)": float(ap_all / 100.0),
+        "mAP50 (all)": float(ap_50 / 100.0),
+        "mAP75 (all)": float(ap_75 / 100.0),
+        "AR (maxD=1)": float(ar_1 / 100.0),
+        "AR (maxD=10)": float(ar_10 / 100.0),
+        "AR (maxD=100)": float(ar_100 / 100.0),
+        "AR (maxD=500)": float(ar_500 / 100.0),
     }
 
     return visdrone_metrics
@@ -184,9 +184,9 @@ def coco_size_evaluation(pred_json_path: str, allign_categories: int, gt_json=GT
 
     # Pobieramy wyłącznie metryki rozmiarowe ze słownika COCO
     size_metrics = {
-        "mAP50-95 (small)": round(float(stats[3]), 3),
-        "mAP50-95 (medium)": round(float(stats[4]), 3),
-        "mAP50-95 (large)": round(float(stats[5]), 3),
+        "mAP50-95 (small)": float(stats[3]),
+        "mAP50-95 (medium)": float(stats[4]),
+        "mAP50-95 (large)": float(stats[5]),
     }
 
     return size_metrics
