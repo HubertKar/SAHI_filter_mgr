@@ -72,3 +72,54 @@ Uruchomienie skryptu `SODA-mmrotate/mmrotate/datasets/sodaa_eval/evaluate_sodaa.
 | `opencv-python` | 4.9.0.80 | Przetwarzanie obrazu i wizja komputerowa |
 | `numpy` | 1.26.4 | Obliczenia numeryczne i macierzowe |
 | `scipy` | 1.13.1 | Zaawansowane obliczenia naukowe |
+
+
+### 1. Predykcja SAHI
+
+1. Aktywuj **środowisko główne**.
+2. Pobierz zbiory danych **VisDrone** oraz **SODA-A** i umieść obrazy w katalogach:
+   * `datasets/VisDrone/images/`
+   * `datasets/SODA-A/images/`
+3. W pliku `common_uttils.py` (w liście `cases`) odkomentuj zestaw konfiguracji filtrów odpowiadający wybranemu zbiorowi (`VisDrone` lub `SODA-A`).
+4. W skrypcie `SAHI_predict.py` ustaw odpowiednie stałe konfiguracyjne:
+   * `DATASET` — ustaw na `"VisDrone"` lub `"SODA-A"`.
+   * `DATASET_DIR` — wskaż podzbiór zdjęć (domyślnie `"test"`).
+5. Uruchom predykcję z katalogu głównego repozytorium:
+   ```bash
+   python SAHI_predict.py
+   ```
+6. **Wyniki:** Wygenerowane detekcje zostaną zapisane w formacie `.json` w katalogu `OUTPUT_DIR_JSON`, natomiast statystyki wydajności (m.in. średni czas przetwarzania potoku, FPS oraz procent odrzuconych kafelków) zostaną dopisane do arkusza `ODS_FILE_PATH`.
+
+---
+
+### 2. Ewaluacja VisDrone
+
+1. Aktywuj **środowisko główne**.
+2. W skrypcie `evaluate_visdrone.py` zweryfikuj ścieżki i parametry ewaluacji:
+   * `SUBSET` — nazwa podzbioru (domyślnie `"test"`).
+   * `TARGET_IDS` — lista identyfikatorów eksperymentów z arkusza `.ods` do przeliczenia (domyślnie `None`, co uruchamia ewaluację dla wszystkich wierszy).
+3. Uruchom skrypt z katalogu głównego repozytorium:
+   ```bash
+   python evaluate_visdrone.py
+   ```
+4. **Wyniki:** Obliczone metryki detekcji (`mAP`, `AR` oraz podział na rozmiary obiektów) zostaną zapisane bezpośrednio w docelowym arkuszu `.ods`.
+
+---
+
+### 3. Ewaluacja SODA-A
+
+1. Aktywuj **środowisko ewaluatora SODA-A**.
+2. Przejdź do katalogu z ewaluatorem:
+   ```bash
+   cd SODA-mmrotate/mmrotate/datasets/sodaa_eval/
+   ```
+3. W skrypcie `evaluate_sodaa.py` skonfiguruj następujące parametry:
+   * `GT_JSON_PATH` — podaj bezwzględną ścieżkę do pliku etykiet zbioru testowego/walidacyjnego (np. `.../test.json`).
+   * `ODS_FILE_PATH` — podaj bezwzględną ścieżkę do zbiorczego pliku wyników `.ods`.
+   * `TARGET_IDS` — wskaż identyfikatory wierszy do przeliczenia (ustaw `None`, aby uruchomić ewaluację dla wszystkich wpisów w arkuszu).
+4. Uruchom ewaluację:
+   ```bash
+   python evaluate_sodaa.py
+   ```
+5. **Wyniki:** Wyznaczone metryki (`small`, `eS`, `rS`, `gS`, `normal` oraz `AR`) zostaną zapisane do wskazanego arkusza `.ods`.
+
