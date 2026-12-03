@@ -25,6 +25,7 @@ SAHI_filter_mgr/
 ├── SAHI_predict.py                       # Główny skrypt uruchamiający SAHI dla konfiguracji z common_uttils.py i zapisujący wyniki
 ├── sahi_evaluation_results.ods           # Arkusz z surowymi wynikami predykcji SAHI oraz ewaluacji
 └── sahi_evaluation_results_analysis.ods  # Arkusz ze zbiorczą analizą wyników i wykresami
+└── additional_spreadheets/               # Folder z dodatkowymi arkuszami z wynikami, np. z analizą zliczania z podziałem na klasy
 ```
 
 
