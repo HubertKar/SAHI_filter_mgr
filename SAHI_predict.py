@@ -24,7 +24,7 @@ import common_uttils
 
 print(f"[INFO] Załadowano moduł SAHI ze ścieżki: {sahi.__file__}")
 
-DATASET = "VisDrone"
+DATASET = "SODA-A"
 
 VISDRONE_MODEL = "models/yolo26s_VisDrone_sliced_640/best.pt"
 SODA_A_MODEL = "models/yolo26s_obb_SODA_A_sliced_640/best.pt"
@@ -39,7 +39,7 @@ else:
     MODEL_PATH = VISDRONE_MODEL
 
 DATASET_DIR = f"datasets/{DATASET}/images/test"
-OUTPUT_DIR_JSON = f"/home/karolak/MGR/Modified_SAHI/runs/sahi/filtr_tests_final/{DATASET}"
+OUTPUT_DIR_JSON = f"/home/karolak/MGR/Modified_SAHI/runs/sahi/filtr_tests_final_time_test/{DATASET}"
 
 ODS_FILE_PATH = "sahi_evaluation_results_final.ods"
 
@@ -231,6 +231,7 @@ def run_SAHI(output_json_path: str, case_params: dict):
         slices_before_processed = common_uttils.processed_slices
 
         image = Image.open(img_path)
+        image.load()
 
         sahi_kwargs = dict(
             image=image,
@@ -364,7 +365,7 @@ def run_SAHI(output_json_path: str, case_params: dict):
         "entropy_threshold": case_params.get("entropy_threshold", None),
         "edges_threshold": case_params.get("edges_threshold", None),
         "Liczba Zdjęć": len(execution_times_pipeline),
-        "Średni Czas Potoku (ms)": round(float(mean_pipeline_ms), 2),
+        "Średni Czas Potoku (ms)": float(mean_pipeline_ms),
         "Std Czas Potoku (ms)": round(float(std_pipeline_ms), 2),
         "FPS": round(float(fps), 2),
         "Średni Czas Slice (ms)": round(float(mean_slice_ms), 2),
