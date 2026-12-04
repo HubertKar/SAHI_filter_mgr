@@ -24,7 +24,7 @@ SAHI_filter_mgr/
 ├── evaluate.py                           # Obliczanie metryk dla zbioru VisDrone (port viseval oraz dodatkowe metryki coco_eval)
 ├── SAHI_predict.py                       # Główny skrypt uruchamiający SAHI dla konfiguracji z common_uttils.py i zapisujący wyniki
 ├── sahi_evaluation_results.ods           # Arkusz z surowymi wynikami predykcji SAHI oraz ewaluacji
-├── sahi_evaluation_results_fianl.ods     # Arkusz z surowymi wynikami predykcji SAHI oraz ewaluacji na zbiorze testowym
+├── sahi_evaluation_results_final.ods     # Arkusz z surowymi wynikami predykcji SAHI oraz ewaluacji na zbiorze testowym
 └── sahi_evaluation_results_analysis.ods  # Arkusz ze zbiorczą analizą wyników
 └── additional_spreadheets/               # Folder z dodatkowymi arkuszami z wynikami, np. z analizą zliczania z podziałem na klasy
 ```
